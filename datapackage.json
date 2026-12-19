@@ -1,0 +1,218 @@
+{
+  "name": "eu-poverty-rate",
+  "title": "At-Risk-of-Poverty Rate by European Country since 1995",
+  "description": "16% of people in the EU, about one in six, lived on less than 60% of their country's median income in 2025, a share that has barely moved since 2013; it ranges from 10% in Czechia to 23% in Lithuania, and in Latvia 42% of people aged 65 and over were at risk of poverty in 2025. At-risk-of-poverty rates for everyone, men, women, children and people over 65, for EU, EFTA and candidate countries and the UK (to 2018) since 1995 where available, from Eurostat. Updated annually.",
+  "keywords": [
+    "poverty",
+    "at-risk-of-poverty",
+    "inequality",
+    "income",
+    "EU-SILC",
+    "Europe",
+    "European Union",
+    "Eurostat"
+  ],
+  "licenses": [
+    {
+      "name": "CC-BY-4.0",
+      "path": "https://creativecommons.org/licenses/by/4.0/",
+      "title": "Creative Commons Attribution 4.0. Source: Eurostat (ilc_li02)."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Eurostat, At-risk-of-poverty rate by poverty threshold, age and sex - EU-SILC and ECHP surveys (ilc_li02)",
+      "path": "https://ec.europa.eu/eurostat/databrowser/view/ilc_li02/default/table"
+    }
+  ],
+  "upkeep": {
+    "mode": "living",
+    "refresh": "annual",
+    "workflow": ".github/workflows/update.yml",
+    "maxLagDays": 430,
+    "gate": {
+      "resources": {
+        "eu-poverty-rate": {
+          "key": [
+            "geo",
+            "year"
+          ],
+          "minRows": 800
+        }
+      }
+    }
+  },
+  "status": "monitored",
+  "resources": [
+    {
+      "name": "eu-poverty-rate",
+      "path": "data/eu-poverty-rate.csv",
+      "title": "At-risk-of-poverty rate by country and year, overall and by sex and age",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "primaryKey": [
+          "geo",
+          "year"
+        ],
+        "fields": [
+          {
+            "name": "geo",
+            "type": "string",
+            "description": "Eurostat country code (EL is Greece, XK Kosovo); for groups, EU27_2020 (EU of 27), EU (EU at each date), EA21 and EA (euro area)."
+          },
+          {
+            "name": "country",
+            "type": "string",
+            "description": "Country or group name."
+          },
+          {
+            "name": "aggregate",
+            "type": "boolean",
+            "description": "true for the EU and euro-area totals."
+          },
+          {
+            "name": "year",
+            "type": "year",
+            "description": "EU-SILC survey year (income refers mostly to the year before)."
+          },
+          {
+            "name": "poverty_rate",
+            "type": "number",
+            "description": "Share of people with an equivalised disposable income below 60% of the national median (after social transfers). Per cent."
+          },
+          {
+            "name": "poverty_rate_men",
+            "type": "number",
+            "description": "The same for men. Per cent."
+          },
+          {
+            "name": "poverty_rate_women",
+            "type": "number",
+            "description": "The same for women. Per cent."
+          },
+          {
+            "name": "poverty_rate_children",
+            "type": "number",
+            "description": "The same for children under 18. Per cent."
+          },
+          {
+            "name": "poverty_rate_65_plus",
+            "type": "number",
+            "description": "The same for people aged 65 and over. Per cent."
+          },
+          {
+            "name": "flags",
+            "type": "string",
+            "description": "Eurostat flags on any value in the row: b break in series, e estimated, p provisional; blank if none."
+          }
+        ]
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "countries",
+      "title": "One in six people in the EU are at risk of poverty, from 10% in Czechia to 23% in Lithuania",
+      "description": "Share of people with an income below 60% of their country's median, each EU country and the EU, latest survey year (2025 at publication) (Eurostat, ilc_li02).",
+      "resources": [
+        "eu-poverty-rate"
+      ],
+      "specType": "vega-lite",
+      "spec": {
+        "width": "container",
+        "height": 560,
+        "transform": [
+          {
+            "filter": "indexof([\"AT\", \"BE\", \"BG\", \"HR\", \"CY\", \"CZ\", \"DK\", \"EE\", \"FI\", \"FR\", \"DE\", \"EL\", \"HU\", \"IE\", \"IT\", \"LV\", \"LT\", \"LU\", \"MT\", \"NL\", \"PL\", \"PT\", \"RO\", \"SK\", \"SI\", \"ES\", \"SE\", \"EU27_2020\"], datum.geo) >= 0 && datum.poverty_rate !== '' && datum.poverty_rate !== null"
+          },
+          {
+            "calculate": "toNumber(datum.year)",
+            "as": "yr"
+          },
+          {
+            "calculate": "datum.geo == 'EU27_2020' ? datum.yr : null",
+            "as": "euyr"
+          },
+          {
+            "joinaggregate": [
+              {
+                "op": "max",
+                "field": "euyr",
+                "as": "latest"
+              }
+            ]
+          },
+          {
+            "filter": "datum.yr == datum.latest"
+          },
+          {
+            "calculate": "toNumber(datum.poverty_rate)",
+            "as": "rate"
+          },
+          {
+            "calculate": "datum.geo == 'EU27_2020' ? 'European Union' : datum.country",
+            "as": "label"
+          },
+          {
+            "calculate": "datum.geo == 'EU27_2020' ? 'EU' : 'Country'",
+            "as": "kind"
+          }
+        ],
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "y": {
+            "field": "label",
+            "type": "nominal",
+            "sort": "-x",
+            "axis": {
+              "title": null
+            }
+          },
+          "x": {
+            "field": "rate",
+            "type": "quantitative",
+            "axis": {
+              "title": "People at risk of poverty (% below 60% of median income)"
+            }
+          },
+          "color": {
+            "field": "kind",
+            "type": "nominal",
+            "legend": null,
+            "scale": {
+              "domain": [
+                "Country",
+                "EU"
+              ],
+              "range": [
+                "#111827",
+                "#9ca3af"
+              ]
+            }
+          },
+          "tooltip": [
+            {
+              "field": "label",
+              "title": "Country"
+            },
+            {
+              "field": "rate",
+              "type": "quantitative",
+              "format": ".1f",
+              "title": "At-risk-of-poverty rate (%)"
+            },
+            {
+              "field": "yr",
+              "type": "quantitative",
+              "format": "d",
+              "title": "Survey year"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
