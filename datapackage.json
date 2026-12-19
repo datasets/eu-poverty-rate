@@ -175,7 +175,7 @@
             "field": "rate",
             "type": "quantitative",
             "axis": {
-              "title": "People at risk of poverty (% below 60% of median income)"
+              "title": "At risk of poverty (%)"
             }
           },
           "color": {
